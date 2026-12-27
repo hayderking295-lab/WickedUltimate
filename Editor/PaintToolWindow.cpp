@@ -929,7 +929,11 @@ void PaintToolWindow::UpdateData(float dt)
 				{
 				default:
 				case PaintToolWindow::AxisLock::Disabled:
-					if (sculpting_normal.x < FLT_EPSILON && sculpting_normal.y < FLT_EPSILON && sculpting_normal.z < FLT_EPSILON)
+					const float sculpt_normal_length_sq =
+						sculpting_normal.x * sculpting_normal.x +
+						sculpting_normal.y * sculpting_normal.y +
+						sculpting_normal.z * sculpting_normal.z;
+					if (sculpt_normal_length_sq <= FLT_EPSILON * FLT_EPSILON)
 					{
 						sculpting_normal = brushIntersect.normal;
 					}
