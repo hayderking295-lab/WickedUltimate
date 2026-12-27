@@ -32,6 +32,11 @@ namespace wi::meshops
 		float flatten_offset = 0.0f;
 	};
 
+	inline bool IsFinite(const XMFLOAT3& v)
+	{
+		return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+	}
+
 	inline float Dot(const XMFLOAT3& a, const XMFLOAT3& b)
 	{
 		return a.x * b.x + a.y * b.y + a.z * b.z;
@@ -121,11 +126,22 @@ namespace wi::meshops
 	{
 		if (positions.empty() || positions.size() != normals.size())
 			return false;
-		if (settings.radius <= 0 || !std::isfinite(settings.radius) ||
-			!std::isfinite(settings.strength) || !std::isfinite(settings.falloff))
+		if (!IsFinite(center) || !IsFinite(brush_normal))
+			return false;
+		if (!(settings.radius > 0) || !std::isfinite(settings.radius) ||
+			!std::isfinite(settings.strength) || !std::isfinite(settings.falloff) ||
+			!std::isfinite(settings.flatten_offset))
 			return false;
 		if (settings.mode == SculptMode::Smooth && adjacency.size() != positions.size())
 			return false;
+
+		// Validate the complete input before changing any vertex. This keeps a
+		// malformed mesh from being left partially edited after a failed dab.
+		for (size_t i = 0; i < positions.size(); ++i)
+		{
+			if (!IsFinite(positions[i]) || !IsFinite(normals[i]))
+				return false;
+		}
 
 		const XMFLOAT3 plane_normal = NormalizeOrZero(brush_normal);
 		if (LengthSquared(plane_normal) <= 1e-20f &&
